@@ -377,6 +377,25 @@ local function ApplyCastBorderParent(castbar)
     bf:SetFrameLevel(castbar:GetFrameLevel() + offset)
 end
 
+-- В режиме CBborderBehind фрейм границы перецеплен к родителю кастбара,
+-- поэтому его видимость и альфа не следуют за кастбаром автоматически
+-- (скрытие/фейд кастбара его не затрагивают) — синхронизируем вручную.
+local function ApplyCastBorderVisibility(cb)
+    if not cb or not cb.borderFrame then
+        return
+    end
+    if not cfg.CBborderShow or not cfg.CBborderBehind then
+        return
+    end
+    if cb:IsShown() then
+        cb.borderFrame:SetAlpha(cb:GetAlpha())
+        cb.borderFrame:Show()
+    else
+        cb.borderFrame:SetAlpha(1)
+        cb.borderFrame:Hide()
+    end
+end
+
 -- Порядок отрисовки кастбара (по убыванию): имя заклинания > спарк >
 -- граница(front) > бар > граница(behind).
 -- Спарк и имя должны быть ВЫШЕ границы: дочерний фрейм границы всегда рисуется
@@ -444,6 +463,15 @@ local function GetJustifyFromAnchor(anchor)
     return "CENTER"
 end
 
+-- Выравнивание текста: "AUTO" (или пусто) — выводим из точки привязки,
+-- иначе используем явно выбранное пользователем значение (LEFT/CENTER/RIGHT).
+local function ResolveJustify(setting, anchor)
+    if setting and setting ~= "" and setting ~= "AUTO" then
+        return setting
+    end
+    return GetJustifyFromAnchor(anchor)
+end
+
 local function GetHighlightRegion(frame)
     if not frame then
         return
@@ -501,6 +529,28 @@ local function GetCastIconTexCoord()
     return 0, 1, 0, 1
 end
 
+-- Выбор текстуры кастбара по состоянию: прерванный > неубиваемый > канал > обычный.
+-- Меняем картинку у уже существующей текстуры StatusBar (а не SetStatusBarTexture),
+-- чтобы не сбрасывать SetTexCoord, выставляемый в OnValueChanged.
+local function ApplyCastBarTexture(cb, failed)
+    if not cb then
+        return
+    end
+    local t = cb:GetStatusBarTexture()
+    if not t then
+        return
+    end
+    local tex = media.cbBarTex
+    if failed then
+        tex = media.cbBarTexInterrupted or tex
+    elseif cb._noInterrupt then
+        tex = media.cbBarTexNoInterrupt or tex
+    elseif cb._channeling then
+        tex = media.cbBarTexChannel or tex
+    end
+    t:SetTexture(tex)
+end
+
 local function ApplyCastBarColor(cb)
     if not cb then
         return
@@ -509,6 +559,7 @@ local function ApplyCastBarColor(cb)
     if c then
         cb:SetStatusBarColor(c.r or 1, c.g or 1, c.b or 1, c.a or 1)
     end
+    ApplyCastBarTexture(cb)
 end
 
 local function ApplyCastBarSpark(cb)
@@ -628,6 +679,7 @@ SyncCastBarFromUnit = function(cb, unit)
     end
     ActivateCastBarOnUpdate(cb)
     cb:Show()
+    ApplyCastBorderVisibility(cb)
     UpdateCastBarSpark(cb)
     ApplyHealthBarColor(cb.ownerFrame)
 end
@@ -646,6 +698,10 @@ local function ResetCastBar(cb)
     cb._noInterrupt = nil
     cb:SetAlpha(1)
     cb:Hide()
+    if cb.borderFrame then
+        cb.borderFrame:SetAlpha(1)
+    end
+    ApplyCastBorderVisibility(cb)
     if cb.name then
         cb.name:SetText("")
     end
@@ -680,7 +736,7 @@ local function IsAppearanceOutdated(frame, healthBar)
     if frame.name:GetWidth() ~= (cfg.NameWidth or 0) then
         return true
     end
-    if frame.name:GetJustifyH() ~= GetJustifyFromAnchor(cfg.Npoint) then
+    if frame.name:GetJustifyH() ~= ResolveJustify(cfg.NameJustify, cfg.Npoint) then
         return true
     end
     if ShadowOutdated(frame.name, cfg.NameShadow, cfg.NameShadowX, cfg.NameShadowY, cfg.NameShadowColor) then
@@ -689,6 +745,9 @@ local function IsAppearanceOutdated(frame, healthBar)
 
     local lFont, lSize, lFlags = frame.level:GetFont()
     if lFont ~= media.levelFont or lSize ~= cfg.LvLFontSize or lFlags ~= (cfg.LvLFlags or "OUTLINE") then
+        return true
+    end
+    if frame.level:GetJustifyH() ~= ResolveJustify(cfg.LvLJustify, cfg.LvLpoint) then
         return true
     end
     if ShadowOutdated(frame.level, cfg.LvLShadow, cfg.LvLShadowX, cfg.LvLShadowY, cfg.LvLShadowColor) then
@@ -703,6 +762,9 @@ local function IsAppearanceOutdated(frame, healthBar)
         if cfg.HPtextShow ~= frame.healthText:IsShown() then
             return true
         end
+        if frame.healthText:GetJustifyH() ~= ResolveJustify(cfg.HPtextJustify, cfg.HPtextPoint) then
+            return true
+        end
         if ShadowOutdated(frame.healthText, cfg.HPtextShadow, cfg.HPtextShadowX, cfg.HPtextShadowY,
             cfg.HPtextShadowColor) then
             return true
@@ -715,6 +777,9 @@ local function IsAppearanceOutdated(frame, healthBar)
             return true
         end
         if cfg.HPpctShow ~= frame.healthPct:IsShown() then
+            return true
+        end
+        if frame.healthPct:GetJustifyH() ~= ResolveJustify(cfg.HPpctJustify, cfg.HPpctPoint) then
             return true
         end
         if ShadowOutdated(frame.healthPct, cfg.HPpctShadow, cfg.HPpctShadowX, cfg.HPpctShadowY, cfg.HPpctShadowColor) then
@@ -733,10 +798,12 @@ local function IsAppearanceOutdated(frame, healthBar)
         if cfg.CBborderShow then
             if castbar.borderFrame and castbar.borderApplied then
                 local ba = castbar.borderApplied
+                -- В режиме CBborderBehind граница скрывается вместе с кастбаром
+                -- (управляется динамически), поэтому её скрытая видимость — норма
                 if ba.edge ~= cfg.CBborderSize or ba.inset ~= cfg.CBborderInset or
-                    not BorderFrameIsShown(castbar.borderFrame) or ba.tex ~= media.cbBorderTex or ba.colorR ~=
-                    cfg.CBborderColor.r or ba.colorG ~= cfg.CBborderColor.g or ba.colorB ~= cfg.CBborderColor.b or
-                    ba.behind ~= cfg.CBborderBehind then
+                    (not cfg.CBborderBehind and not BorderFrameIsShown(castbar.borderFrame)) or ba.tex ~= media.cbBorderTex or
+                    ba.colorR ~= cfg.CBborderColor.r or ba.colorG ~= cfg.CBborderColor.g or
+                    ba.colorB ~= cfg.CBborderColor.b or ba.behind ~= cfg.CBborderBehind then
                     return true
                 end
             else
@@ -785,7 +852,7 @@ local function IsAppearanceOutdated(frame, healthBar)
             if cnp ~= cfg.CBnamePoint or cnrp ~= cfg.CBnameRelativePoint or cnx ~= cfg.CBnameX or cny ~= cfg.CBnameY then
                 return true
             end
-            if castbar.name:GetJustifyH() ~= GetJustifyFromAnchor(cfg.CBnamePoint) then
+            if castbar.name:GetJustifyH() ~= ResolveJustify(cfg.CBnameJustify, cfg.CBnamePoint) then
                 return true
             end
             if ShadowOutdated(castbar.name, cfg.CBnameShadow, cfg.CBnameShadowX, cfg.CBnameShadowY,
@@ -1015,7 +1082,7 @@ function AeonoPlates:ReskinFrame(frame)
     frame.name:ClearAllPoints()
     frame.name:SetPoint(cfg.Npoint, healthBar, cfg.NrelativePoint, cfg.Nx, cfg.Ny)
     frame.name:SetFont(media.font, cfg.NameFontSize, cfg.NameFlags or "OUTLINE")
-    frame.name:SetJustifyH(GetJustifyFromAnchor(cfg.Npoint))
+    frame.name:SetJustifyH(ResolveJustify(cfg.NameJustify, cfg.Npoint))
     ApplyTextShadow(frame.name, cfg.NameShadow, cfg.NameShadowX, cfg.NameShadowY, cfg.NameShadowColor)
     if cfg.NameWidth and cfg.NameWidth > 0 then
         frame.name:SetWidth(cfg.NameWidth)
@@ -1026,15 +1093,18 @@ function AeonoPlates:ReskinFrame(frame)
     end
 
     frame.level:SetFont(media.levelFont, cfg.LvLFontSize, cfg.LvLFlags or "OUTLINE")
+    frame.level:SetJustifyH(ResolveJustify(cfg.LvLJustify, cfg.LvLpoint))
     ApplyTextShadow(frame.level, cfg.LvLShadow, cfg.LvLShadowX, cfg.LvLShadowY, cfg.LvLShadowColor)
 
     if frame.healthText then
         frame.healthText:SetFont(media.healthFont, cfg.HPtextSize, cfg.HPtextFlags or "")
+        frame.healthText:SetJustifyH(ResolveJustify(cfg.HPtextJustify, cfg.HPtextPoint))
         ApplyTextShadow(frame.healthText, cfg.HPtextShadow, cfg.HPtextShadowX, cfg.HPtextShadowY, cfg.HPtextShadowColor)
         RefreshHealthText(frame)
     end
     if frame.healthPct then
         frame.healthPct:SetFont(media.healthPctFont, cfg.HPpctSize, cfg.HPpctFlags or "")
+        frame.healthPct:SetJustifyH(ResolveJustify(cfg.HPpctJustify, cfg.HPpctPoint))
         ApplyTextShadow(frame.healthPct, cfg.HPpctShadow, cfg.HPpctShadowX, cfg.HPpctShadowY, cfg.HPpctShadowColor)
         RefreshHealthPercent(frame)
     end
@@ -1092,6 +1162,7 @@ SetupPaintTexture(healthBar)
             UpdateBorderFrame(castbar.borderFrame, castbar, media.cbBorderTex, cfg.CBborderSize, cfg.CBborderInset,
                 cfg.CBborderColor.r, cfg.CBborderColor.g, cfg.CBborderColor.b)
             ApplyCastBorderParent(castbar)
+            ApplyCastBorderVisibility(castbar)
             castbar.borderApplied = {
                 edge = cfg.CBborderSize,
                 inset = cfg.CBborderInset,
@@ -1148,7 +1219,7 @@ SetupPaintTexture(healthBar)
             castbar.name:SetFont(media.nameFont, cfg.CBnameFontSize, cfg.CBnameFlags or "")
             castbar.name:ClearAllPoints()
             castbar.name:SetPoint(cfg.CBnamePoint, castbar, cfg.CBnameRelativePoint, cfg.CBnameX, cfg.CBnameY)
-            castbar.name:SetJustifyH(GetJustifyFromAnchor(cfg.CBnamePoint))
+            castbar.name:SetJustifyH(ResolveJustify(cfg.CBnameJustify, cfg.CBnamePoint))
             ApplyTextShadow(castbar.name, cfg.CBnameShadow, cfg.CBnameShadowX, cfg.CBnameShadowY, cfg.CBnameShadowColor)
             local nc = cfg.CBnameColor
             if nc then
@@ -1452,6 +1523,15 @@ local function FinishCast(cb, success, now)
     if c then
         cb:SetStatusBarColor(c.r or 1, c.g or 1, c.b or 1, c.a or 1)
     end
+    ApplyCastBarTexture(cb, not success)
+    -- При прерывании/провале заливаем бар полностью, а не оставляем его
+    -- на моменте срыва. OnValueChanged тут же выставит SetTexCoord на всю ширину.
+    if not success then
+        local _, max = cb:GetMinMaxValues()
+        if max and max > 0 then
+            cb:SetValue(max)
+        end
+    end
     if cb.spark then
         cb.spark:Hide()
     end
@@ -1662,6 +1742,9 @@ CastBar_OnUpdate = function(self, elapsed)
         local alpha = self:GetAlpha() - (elapsed / (cfg.CBfadeTime or 0.2))
         if alpha > 0.05 then
             self:SetAlpha(alpha)
+            if self.borderFrame and cfg.CBborderShow and cfg.CBborderBehind then
+                self.borderFrame:SetAlpha(alpha)
+            end
         else
             ResetCastBar(self)
         end
@@ -1741,7 +1824,7 @@ SkinNameplate = function(frame)
     frame.name = virtual:CreateFontString()
     frame.name:SetPoint(cfg.Npoint, healthBar, cfg.NrelativePoint, cfg.Nx, cfg.Ny)
     frame.name:SetFont(media.font, cfg.NameFontSize, cfg.NameFlags or "OUTLINE")
-    frame.name:SetJustifyH(GetJustifyFromAnchor(cfg.Npoint))
+    frame.name:SetJustifyH(ResolveJustify(cfg.NameJustify, cfg.Npoint))
     ApplyTextShadow(frame.name, cfg.NameShadow, cfg.NameShadowX, cfg.NameShadowY, cfg.NameShadowColor)
     if cfg.NameWidth and cfg.NameWidth > 0 then
         frame.name:SetWidth(cfg.NameWidth)
@@ -1758,6 +1841,7 @@ SkinNameplate = function(frame)
 
     frame.level = levelTextRegion
     levelTextRegion:SetFont(media.levelFont, cfg.LvLFontSize, cfg.LvLFlags or "OUTLINE")
+    levelTextRegion:SetJustifyH(ResolveJustify(cfg.LvLJustify, cfg.LvLpoint))
     ApplyTextShadow(levelTextRegion, cfg.LvLShadow, cfg.LvLShadowX, cfg.LvLShadowY, cfg.LvLShadowColor)
 
     frame.raidIcon = raidIconRegion
@@ -1768,6 +1852,7 @@ SkinNameplate = function(frame)
     frame.healthText = healthBar:CreateFontString(nil, "OVERLAY")
     frame.healthText:SetPoint(cfg.HPtextPoint, healthBar, cfg.HPtextRelativePoint, cfg.HPtextX, cfg.HPtextY)
     frame.healthText:SetFont(media.healthFont, cfg.HPtextSize, cfg.HPtextFlags or "")
+    frame.healthText:SetJustifyH(ResolveJustify(cfg.HPtextJustify, cfg.HPtextPoint))
     ApplyTextShadow(frame.healthText, cfg.HPtextShadow, cfg.HPtextShadowX, cfg.HPtextShadowY, cfg.HPtextShadowColor)
     frame.healthText:SetText("")
     if not cfg.HPtextShow then
@@ -1777,6 +1862,7 @@ SkinNameplate = function(frame)
     frame.healthPct = healthBar:CreateFontString(nil, "OVERLAY")
     frame.healthPct:SetPoint(cfg.HPpctPoint, healthBar, cfg.HPpctRelativePoint, cfg.HPpctX, cfg.HPpctY)
     frame.healthPct:SetFont(media.healthPctFont, cfg.HPpctSize, cfg.HPpctFlags or "")
+    frame.healthPct:SetJustifyH(ResolveJustify(cfg.HPpctJustify, cfg.HPpctPoint))
     ApplyTextShadow(frame.healthPct, cfg.HPpctShadow, cfg.HPpctShadowX, cfg.HPpctShadowY, cfg.HPpctShadowColor)
     frame.healthPct:SetText("")
     if not cfg.HPpctShow then
@@ -1854,6 +1940,7 @@ SkinNameplate = function(frame)
         UpdateBorderFrame(castbar.borderFrame, castbar, media.cbBorderTex, cfg.CBborderSize, cfg.CBborderInset,
             cfg.CBborderColor.r, cfg.CBborderColor.g, cfg.CBborderColor.b)
         ApplyCastBorderParent(castbar)
+        ApplyCastBorderVisibility(castbar)
         castbar.borderApplied = {
             edge = cfg.CBborderSize,
             inset = cfg.CBborderInset,
@@ -1892,7 +1979,7 @@ SkinNameplate = function(frame)
     castbar.name = castbar:CreateFontString(nil, "OVERLAY")
     castbar.name:SetPoint(cfg.CBnamePoint, castbar, cfg.CBnameRelativePoint, cfg.CBnameX, cfg.CBnameY)
     castbar.name:SetFont(media.nameFont or media.font, cfg.CBnameFontSize, cfg.CBnameFlags or "")
-    castbar.name:SetJustifyH(GetJustifyFromAnchor(cfg.CBnamePoint))
+    castbar.name:SetJustifyH(ResolveJustify(cfg.CBnameJustify, cfg.CBnamePoint))
     ApplyTextShadow(castbar.name, cfg.CBnameShadow, cfg.CBnameShadowX, cfg.CBnameShadowY, cfg.CBnameShadowColor)
     if cfg.CBnameColor then
         castbar.name:SetTextColor(cfg.CBnameColor.r or 1, cfg.CBnameColor.g or 1, cfg.CBnameColor.b or 1)
@@ -1911,6 +1998,7 @@ SkinNameplate = function(frame)
     frame.customCastBar = castbar
     castbar:Hide()
     castbar:SetAlpha(1)
+    ApplyCastBorderVisibility(castbar)
 
     if castBar then
         castBar:SetAlpha(0)
@@ -2003,12 +2091,13 @@ function AeonoPlates:OnInitialize()
     self:MigrateProfile()
 
     local mediaPath = "Interface\\AddOns\\AeonoPlates\\Media"
-    LSM:Register("statusbar", "Midnight Healthbar", mediaPath .. "\\statusbar\\blizzbarfill.tga")
-    LSM:Register("statusbar", "Midnight Cast", mediaPath .. "\\statusbar\\blizzcast.tga")
-    LSM:Register("statusbar", "Midnight Cast Channel", mediaPath .. "\\statusbar\\blizzcastchannel.tga")
-    LSM:Register("statusbar", "Midnight Cast Nonbreakable", mediaPath .. "\\statusbar\\blizzcastnonbreakable.tga")
-    LSM:Register("statusbar", "Midnight Cast Background", mediaPath .. "\\statusbar\\blizzcastback.tga")
-    LSM:Register("border", "Midnight Border", mediaPath .. "\\border\\blizzborder.tga")
+    LSM:Register("statusbar", "Midnight Healthbar", mediaPath .. "\\statusbar\\bar-fill.tga")
+    LSM:Register("statusbar", "Midnight Background", mediaPath .. "\\statusbar\\bar-bg-health.tga")
+    LSM:Register("statusbar", "Midnight Cast", mediaPath .. "\\statusbar\\cast-fill-standard.tga")
+    LSM:Register("statusbar", "Midnight Cast Channel", mediaPath .. "\\statusbar\\cast-fill-channel.tga")
+    LSM:Register("statusbar", "Midnight Cast Nonbreakable", mediaPath .. "\\statusbar\\cast-fill-uninterruptible.tga")
+    LSM:Register("statusbar", "Midnight Cast Interrupted", mediaPath .. "\\statusbar\\cast-fill-interrupted.tga")
+    LSM:Register("border", "Midnight Border", mediaPath .. "\\border\\bar-border.tga")
 
     self.db.RegisterCallback(self, "OnProfileChanged", "RefreshConfigAndReskin")
     self.db.RegisterCallback(self, "OnProfileCopied", "RefreshConfigAndReskin")

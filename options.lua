@@ -31,6 +31,13 @@ local fontFlags = {
     ["MONOCHROME, THICKOUTLINE"] = "Monochrome + Thick Outline"
 }
 
+local textJustify = {
+    AUTO = "Auto (from anchor)",
+    LEFT = "Left",
+    CENTER = "Center",
+    RIGHT = "Right"
+}
+
 local function apply()
     addon:RefreshConfig()
     addon:ReskinAll()
@@ -424,6 +431,15 @@ local options = {
                             get = getValue("HPtextFlags"),
                             set = setValue("HPtextFlags")
                         },
+                        justify = {
+                            type = "select",
+                            name = "Text Align",
+                            desc = "Horizontal alignment of the text. Auto follows the anchor point.",
+                            values = textJustify,
+                            order = 12.5,
+                            get = getValue("HPtextJustify"),
+                            set = setValue("HPtextJustify")
+                        },
                         spacer2 = spacer(13),
 
                         shadow = {
@@ -543,6 +559,15 @@ local options = {
                             get = getValue("HPpctFlags"),
                             set = setValue("HPpctFlags")
                         },
+                        justify = {
+                            type = "select",
+                            name = "Text Align",
+                            desc = "Horizontal alignment of the text. Auto follows the anchor point.",
+                            values = textJustify,
+                            order = 12.5,
+                            get = getValue("HPpctJustify"),
+                            set = setValue("HPpctJustify")
+                        },
                         spacer2 = spacer(13),
 
                         shadow = {
@@ -655,6 +680,15 @@ local options = {
                             order = 3,
                             get = getValue("NameFlags"),
                             set = setValue("NameFlags")
+                        },
+                        justify = {
+                            type = "select",
+                            name = "Text Align",
+                            desc = "Horizontal alignment of the text. Auto follows the anchor point.",
+                            values = textJustify,
+                            order = 3.5,
+                            get = getValue("NameJustify"),
+                            set = setValue("NameJustify")
                         },
                         maxWidth = {
                             type = "range",
@@ -785,6 +819,15 @@ local options = {
                             order = 3,
                             get = getValue("LvLFlags"),
                             set = setValue("LvLFlags")
+                        },
+                        justify = {
+                            type = "select",
+                            name = "Text Align",
+                            desc = "Horizontal alignment of the text. Auto follows the anchor point.",
+                            values = textJustify,
+                            order = 3.5,
+                            get = getValue("LvLJustify"),
+                            set = setValue("LvLJustify")
                         },
                         spacer1 = spacer(4),
 
@@ -1042,6 +1085,36 @@ local options = {
                             order = 5,
                             get = getColorAlpha("CBcolorBorder"),
                             set = setColorAlpha("CBcolorBorder")
+                        },
+                        channelTexture = {
+                            type = "select",
+                            dialogControl = mediaWidget("LSM30_Statusbar"),
+                            name = "Channel Texture",
+                            desc = "Statusbar texture used while channelling a spell.",
+                            values = mediaValues("statusbar"),
+                            order = 6,
+                            get = getValue("CBbarTexChannel"),
+                            set = setValue("CBbarTexChannel")
+                        },
+                        noInterruptTexture = {
+                            type = "select",
+                            dialogControl = mediaWidget("LSM30_Statusbar"),
+                            name = "Non-Interruptible Texture",
+                            desc = "Statusbar texture used for uninterruptible casts.",
+                            values = mediaValues("statusbar"),
+                            order = 7,
+                            get = getValue("CBbarTexNoInterrupt"),
+                            set = setValue("CBbarTexNoInterrupt")
+                        },
+                        interruptedTexture = {
+                            type = "select",
+                            dialogControl = mediaWidget("LSM30_Statusbar"),
+                            name = "Interrupted Texture",
+                            desc = "Statusbar texture used when a cast fails or is interrupted.",
+                            values = mediaValues("statusbar"),
+                            order = 8,
+                            get = getValue("CBbarTexInterrupted"),
+                            set = setValue("CBbarTexInterrupted")
                         },
 
                         spacer1 = spacer(10),
@@ -1375,6 +1448,15 @@ local options = {
                             order = 12,
                             get = getValue("CBnameFlags"),
                             set = setValue("CBnameFlags")
+                        },
+                        justify = {
+                            type = "select",
+                            name = "Text Align",
+                            desc = "Horizontal alignment of the text. Auto follows the anchor point.",
+                            values = textJustify,
+                            order = 12.5,
+                            get = getValue("CBnameJustify"),
+                            set = setValue("CBnameJustify")
                         },
                         color = {
                             type = "color",

@@ -1,8 +1,8 @@
 ## Interface: 30300
-## Title: AeonoPlates [3.3.5]
+## Title: AeonoPlates
 ## Notes: Nameplate addon
 ## Author: Aeonoscul
-## Version: 1.0.8
+## Version: 1.0.9
 ## SavedVariables: AeonoPlatesDB
 ## OptionalDeps: Ace3, LibNameplates-1.0
 
