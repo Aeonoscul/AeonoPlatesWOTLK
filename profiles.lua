@@ -5,11 +5,10 @@ local LSM = LibStub("LibSharedMedia-3.0")
 ns.defaults = {
     profile = {
         HPcolorEnemyClasses = true,
-        HPcolorFriendlyClasses = false,
+        HPcolorFriendlyClasses = true,
         HPcolorFriendlyPlayer = {
-            r = 0,
-            g = 1,
-            b = 0.992
+            g = 0.992,
+            b = 1
         },
         HPcolorFriendlyNPC = {
             r = 0.109,
@@ -22,16 +21,13 @@ ns.defaults = {
             b = 0.0
         },
         HPcolorNeutral = {
-            r = 0.972,
-            g = 1.0,
-            b = 0.0
+            r = 0.972
         },
 
         threatEnabled = true,
         threatColorHold = {
-            r = 0.20,
-            g = 1.00,
-            b = 0.20
+            r = 0,
+            b = 0.059
         },
         threatColorSlip = {
             r = 1.00,
@@ -46,41 +42,41 @@ ns.defaults = {
 
         HPcolorCasting = true,
         HPcastColor = {
-            r = 0.65,
-            g = 0.35,
-            b = 1.00
+            r = 0.855,
+            g = 0.965,
+            b = 0.973
         },
-        HPwidth = 140,
-        HPheight = 20,
+        HPwidth = 155,
+        HPheight = 22,
         normTex = "Midnight Healthbar",
-        HPbgTex = "Midnight Healthbar",
+            HPbgTex = "Midnight Background",
         HPbgColor = {
-            r = 0.113,
-            g = 0.113,
-            b = 0.113,
-            a = 0.71
+            r = 1,
+            g = 1,
+            b = 1,
+            a = 1
         },
 
         HPborderShow = true,
         HPborderBehind = false,
         glowTex = "Ferous 8",
-        border = 12,
-        borderInset = -2,
+        border = 10,
+        borderInset = -1,
         borderColor = {
-            r = 0.584,
-            g = 0.619,
-            b = 0.615
+            r = 0.745,
+            g = 0.745,
+            b = 0.745
         },
 
         HPtextShow = true,
         HPtextShorten = true,
         HPtextFont = "Friz Quadrata TT",
-        HPtextSize = 10,
+        HPtextSize = 12,
         HPtextFlags = "OUTLINE",
-        HPtextJustify = "AUTO",
+        HPtextJustify = "RIGHT",
         HPtextShadow = false,
         HPtextShadowX = 1,
-        HPtextShadowY = -1,
+        HPtextShadowY = -0.5,
         HPtextShadowColor = {
             r = 0,
             g = 0,
@@ -89,17 +85,17 @@ ns.defaults = {
         },
         HPtextPoint = "RIGHT",
         HPtextRelativePoint = "RIGHT",
-        HPtextX = -28,
+        HPtextX = -33,
         HPtextY = 0,
 
         HPpctShow = true,
         HPpctFont = "Friz Quadrata TT",
-        HPpctSize = 10,
+        HPpctSize = 12,
         HPpctFlags = "OUTLINE",
-        HPpctJustify = "AUTO",
+        HPpctJustify = "RIGHT",
         HPpctShadow = false,
         HPpctShadowX = 1,
-        HPpctShadowY = -1,
+        HPpctShadowY = -0.5,
         HPpctShadowColor = {
             r = 0,
             g = 0,
@@ -108,14 +104,14 @@ ns.defaults = {
         },
         HPpctPoint = "RIGHT",
         HPpctRelativePoint = "RIGHT",
-        HPpctX = 0,
+        HPpctX = -3,
         HPpctY = 0,
 
         font = "Friz Quadrata TT",
-        NameFontSize = 10,
+        NameFontSize = 12,
         NameFlags = "OUTLINE",
-        NameJustify = "AUTO",
-        NameWidth = 84,
+        NameJustify = "LEFT",
+        NameWidth = 81,
         NameColor = {
             r = 0.964,
             g = 0.929,
@@ -123,7 +119,7 @@ ns.defaults = {
         },
         NameShadow = false,
         NameShadowX = 1,
-        NameShadowY = -1,
+        NameShadowY = -0.5,
         NameShadowColor = {
             r = 0,
             g = 0,
@@ -132,13 +128,13 @@ ns.defaults = {
         },
         Npoint = "LEFT",
         NrelativePoint = "LEFT",
-        Nx = 2,
+        Nx = 3,
         Ny = 0,
 
         LvLFont = "Friz Quadrata TT",
-        LvLFontSize = 15,
+        LvLFontSize = 14,
         LvLFlags = "OUTLINE",
-        LvLJustify = "AUTO",
+        LvLJustify = "LEFT",
         LvLShadow = false,
         LvLShadowX = 1,
         LvLShadowY = -1,
@@ -153,19 +149,19 @@ ns.defaults = {
         LvLx = 2,
         LvLy = 0,
 
-        raidIconSize = 35,
+        raidIconSize = 30,
         raidIconPoint = "LEFT",
         raidIconRelativePoint = "RIGHT",
-        raidIconX = 5,
+        raidIconX = 20,
         raidIconY = 0,
 
-        classifySize = 36,
+        classifySize = 28,
         classifyPoint = "RIGHT",
         classifyRelativePoint = "LEFT",
         classifyX = 0,
         classifyY = 0,
 
-        CBwidth = 120,
+        CBwidth = 135,
         CBheight = 18,
         CBbarTex = "Midnight Cast",
         CBbarTexChannel = "Midnight Cast Channel",
@@ -173,52 +169,48 @@ ns.defaults = {
         CBbarTexInterrupted = "Midnight Cast Interrupted",
         CBbgTex = "Midnight Cast Background",
         CBcolorBorder = {
-            r = 0.129,
-            g = 0.129,
-            b = 0.129,
-            a = 0.78
+            r = 0.965,
+            g = 0.945,
+            b = 1,
+            a = 1
         },
         CBpoint = "TOP",
         CBrelativePoint = "BOTTOM",
         CBx = 10,
-        CBy = -3,
+        CBy = -2,
         CBcolorCast = {
-            r = 1.0,
-            g = 0.86,
-            b = 0.0,
-            a = 1
+            g = 0.973,
+            b = 0.965
         },
         CBcolorNoInterrupt = {
-            r = 0.65,
-            g = 0.65,
-            b = 0.65,
+            r = 1,
+            g = 1,
+            b = 1,
             a = 1
         },
         CBcolorSuccess = {
-            r = 0.0,
-            g = 1.0,
-            b = 0.0,
+            b = 0.102,
             a = 1
         },
         CBcolorFailed = {
-            r = 1.0,
-            g = 0.0,
-            b = 0.0,
+            r = 0.976,
+            g = 0.945,
+            b = 1,
             a = 1
         },
-        CBholdSuccess = 0.25,
-        CBholdFailed = 0.25,
+        CBholdSuccess = 0.5,
+        CBholdFailed = 0.5,
         CBfadeTime = 0.5,
 
-        CBborderShow = false,
-        CBborderTex = "Blizzard Tooltip",
-        CBborderSize = 5,
+        CBborderShow = true,
+        CBborderTex = "Ferous 8",
+        CBborderSize = 10,
         CBborderInset = -1,
         CBborderBehind = false,
         CBborderColor = {
-            r = 0,
-            g = 0,
-            b = 0
+            r = 0.729,
+            g = 0.729,
+            b = 0.729
         },
 
         CBshowIcon = true,
@@ -231,22 +223,22 @@ ns.defaults = {
 
         CBiconBorderShow = true,
         CBiconBorderTex = "Ferous 8",
-        CBiconBorderSize = 12,
+        CBiconBorderSize = 10,
         CBiconBorderInset = -1,
         CBiconBorderColor = {
-            r = 0.635,
-            g = 0.635,
-            b = 0.635
+            r = 0.698,
+            g = 0.698,
+            b = 0.698
         },
 
         CBshowName = true,
         CBnameFont = "Friz Quadrata TT",
-        CBnameFontSize = 10,
+        CBnameFontSize = 12,
         CBnameFlags = "OUTLINE",
-        CBnameJustify = "AUTO",
+        CBnameJustify = "LEFT",
         CBnameShadow = false,
         CBnameShadowX = 1,
-        CBnameShadowY = -1,
+        CBnameShadowY = -0.5,
         CBnameShadowColor = {
             r = 0,
             g = 0,
@@ -258,11 +250,11 @@ ns.defaults = {
             g = 1,
             b = 1
         },
-        CBnameTruncate = 75,
+        CBnameTruncate = 100,
         CBnamePoint = "LEFT",
         CBnameRelativePoint = "LEFT",
         CBnameX = 3,
-        CBnameY = 1,
+        CBnameY = 0,
 
         CBsparkShow = true,
         CBsparkTex = "Interface\\AddOns\\AeonoPlates\\Media\\spark\\spark.tga",
@@ -280,23 +272,20 @@ ns.defaults = {
 
         stackingEnabled = true,
         stackingFreezeMouseover = false,
-        stackingXSpace = 140,
-        stackingYSpace = 25,
-        stackingSpeed = 5,
-        stackingUpdateRate = 0.01,
+        stackingXSpace = 150,
+        stackingYSpace = 30,
+        stackingSpeed = 6,
+        stackingUpdateRate = 0.02,
 
         highlightTex = "Blizzard Tooltip",
         highlightColor = {
-            r = 1,
-            g = 1,
-            b = 1,
-            a = 0.75
+            a = 1
         },
         highlightBlend = "ADD",
 
         minimap = {
             hide = false,
-            minimapPos = 110.7730464241574,
+            minimapPos = 110.6869898168061,
             radius = 80
         }
     }

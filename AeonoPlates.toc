@@ -2,7 +2,7 @@
 ## Title: AeonoPlates
 ## Notes: Nameplate addon
 ## Author: Aeonoscul
-## Version: 1.0.9
+## Version: 1.1.0
 ## SavedVariables: AeonoPlatesDB
 ## OptionalDeps: Ace3, LibNameplates-1.0
 

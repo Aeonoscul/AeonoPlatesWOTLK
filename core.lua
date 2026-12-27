@@ -1849,7 +1849,10 @@ SkinNameplate = function(frame)
     raidIconRegion:ClearAllPoints()
     raidIconRegion:SetPoint(cfg.raidIconPoint, healthBar, cfg.raidIconRelativePoint, cfg.raidIconX, cfg.raidIconY)
 
-    frame.healthText = healthBar:CreateFontString(nil, "OVERLAY")
+    -- Тексты HP создаём на virtual (том же фрейме, что имя и подсветка):
+    -- на одном фрейме SetDrawLayer("OVERLAY", 7) у подсветки гарантированно
+    -- перекрывает тексты (OVERLAY/0). На healthBar они рисовались поверх.
+    frame.healthText = virtual:CreateFontString()
     frame.healthText:SetPoint(cfg.HPtextPoint, healthBar, cfg.HPtextRelativePoint, cfg.HPtextX, cfg.HPtextY)
     frame.healthText:SetFont(media.healthFont, cfg.HPtextSize, cfg.HPtextFlags or "")
     frame.healthText:SetJustifyH(ResolveJustify(cfg.HPtextJustify, cfg.HPtextPoint))
@@ -1859,7 +1862,7 @@ SkinNameplate = function(frame)
         frame.healthText:Hide()
     end
 
-    frame.healthPct = healthBar:CreateFontString(nil, "OVERLAY")
+    frame.healthPct = virtual:CreateFontString()
     frame.healthPct:SetPoint(cfg.HPpctPoint, healthBar, cfg.HPpctRelativePoint, cfg.HPpctX, cfg.HPpctY)
     frame.healthPct:SetFont(media.healthPctFont, cfg.HPpctSize, cfg.HPpctFlags or "")
     frame.healthPct:SetJustifyH(ResolveJustify(cfg.HPpctJustify, cfg.HPpctPoint))
@@ -2097,6 +2100,7 @@ function AeonoPlates:OnInitialize()
     LSM:Register("statusbar", "Midnight Cast Channel", mediaPath .. "\\statusbar\\cast-fill-channel.tga")
     LSM:Register("statusbar", "Midnight Cast Nonbreakable", mediaPath .. "\\statusbar\\cast-fill-uninterruptible.tga")
     LSM:Register("statusbar", "Midnight Cast Interrupted", mediaPath .. "\\statusbar\\cast-fill-interrupted.tga")
+    LSM:Register("statusbar", "Midnight Cast Background", mediaPath .. "\\statusbar\\cast-bg.tga")
     LSM:Register("border", "Midnight Border", mediaPath .. "\\border\\bar-border.tga")
 
     self.db.RegisterCallback(self, "OnProfileChanged", "RefreshConfigAndReskin")

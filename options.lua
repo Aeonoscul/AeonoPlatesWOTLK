@@ -11,15 +11,15 @@ local function mediaWidget(kind)
 end
 
 local anchors = {
-    TOP = "Top (TOP)",
-    BOTTOM = "Bottom (BOTTOM)",
-    LEFT = "Left (LEFT)",
-    RIGHT = "Right (RIGHT)",
-    CENTER = "Center (CENTER)",
-    TOPLEFT = "Top-Left (TOPLEFT)",
-    TOPRIGHT = "Top-Right (TOPRIGHT)",
-    BOTTOMLEFT = "Bottom-Left (BOTTOMLEFT)",
-    BOTTOMRIGHT = "Bottom-Right (BOTTOMRIGHT)"
+    TOP = "Top",
+    BOTTOM = "Bottom",
+    LEFT = "Left",
+    RIGHT = "Right",
+    CENTER = "Center",
+    TOPLEFT = "Top-Left",
+    TOPRIGHT = "Top-Right",
+    BOTTOMLEFT = "Bottom-Left",
+    BOTTOMRIGHT = "Bottom-Right"
 }
 
 local fontFlags = {
@@ -315,7 +315,7 @@ local options = {
                             type = "range",
                             name = "Border Thickness",
                             min = 1,
-                            max = 12,
+                            max = 24,
                             step = 1,
                             order = 11,
                             get = getValue("border"),
